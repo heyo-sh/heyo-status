@@ -48,14 +48,14 @@
     "release": "changeset publish"
   },
   "devDependencies": {
-    "@changesets/cli": "3.0.3",
-    "@types/node": "26.6.6",
-    "bun-types": "1.4.4",
+    "@changesets/cli": "3.1.0",
+    "@types/node": "26.6.11",
+    "bun-types": "1.4.5",
     "husky": "9.1.7",
-    "knip": "6.44.1",
-    "lint-staged": "17.6.0",
-    "playwright-core": "1.65.0",
-    "prettier": "3.9.10",
+    "knip": "6.51.0",
+    "lint-staged": "17.6.3",
+    "playwright-core": "1.65.2",
+    "prettier": "3.10.2",
     "prettier-plugin-astro": "^1.1.2",
     "typescript": "7.0.2"
   },
