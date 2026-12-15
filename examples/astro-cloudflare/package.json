@@ -12,7 +12,7 @@
     "@astrojs/react": "7.1.4",
     "@heyo-sh/heyo-status": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
-    "astro": "7.4.2",
+    "astro": "7.4.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.4"
