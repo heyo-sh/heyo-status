@@ -1,5 +1,11 @@
 # @heyo-sh/heyo-status
 
+## 0.4.2
+
+### Patch Changes
+
+- 3148fc9: Update runtime dependencies: Hono 4.13.16, Tailwind CSS 4.3.4, React 19.3.1 and `@heyo-sh/heyo-ui` 0.5.1.
+
 ## 0.4.1
 
 ### Patch Changes
