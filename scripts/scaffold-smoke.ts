@@ -14,7 +14,7 @@ import { chromium, type Browser } from "playwright-core";
 
 const root = resolve(import.meta.dirname, "..");
 const temporary = await mkdtemp(join(tmpdir(), "heyo-status-scaffold-"));
-const templates = ["next", "astro", "react-router"] as const;
+const templates = ["astro", "react-router"] as const;
 const selected = process.argv[2];
 if (selected && !templates.includes(selected as (typeof templates)[number])) {
   throw new Error(`Unknown scaffold template: ${selected}`);
@@ -22,7 +22,7 @@ if (selected && !templates.includes(selected as (typeof templates)[number])) {
 const testedTemplates = templates.filter(
   (template) => !selected || template === selected,
 );
-let port = 3000; // Framework dev defaults; Wrangler uses 8787.
+let port = 5173; // Framework dev defaults; Wrangler uses 8787.
 let browser: Browser | undefined;
 
 try {
@@ -71,8 +71,7 @@ try {
   await mkdir(workspace);
 
   for (const template of testedTemplates) {
-    port =
-      template === "astro" ? 4321 : template === "react-router" ? 5173 : 3000;
+    port = template === "astro" ? 4321 : 5173;
     const { projectPath } = await scaffoldProject({
       cwd: workspace,
       projectName: `audit-${template}`,
@@ -124,7 +123,7 @@ try {
         await waitForInitialCheck(child, log);
         await assertDevCronGuard();
         await waitForTheme(child, log, "slate");
-        await verifyThemeReload(projectPath, template, child, log, browser);
+        await verifyThemeReload(projectPath, child, log, browser);
       },
     );
     // Still build and boot the real Worker, not just the framework proxy.
@@ -137,32 +136,6 @@ try {
     });
     console.log(
       `  ✓ ${template}: tarball, automatic local checks, D1, theme reload, Worker, dry-run`,
-    );
-    port = 3000;
-  }
-
-  // Installing packed Vercel starters catches scoped dependency overrides
-  // ignored by package managers and database imports that break builds before
-  // a PostgreSQL connection exists. Check all three framework templates.
-  for (const template of testedTemplates) {
-    const { projectPath: vercelProject } = await scaffoldProject({
-      cwd: workspace,
-      projectName: `audit-${template}-vercel`,
-      template,
-      theme: "slate",
-      deployment: "vercel",
-      database: "postgres",
-      packageManager: "bun",
-      install: false,
-      heyoStatusVersion: `file:${statusArchive}`,
-    });
-    console.log(`\n▸ published ${template}/Vercel`);
-    await assertSingleConfig(vercelProject, "connectionString");
-    await run("bun", ["install"], vercelProject);
-    await assertPatchedRouting(vercelProject);
-    await run("bun", ["run", "build"], vercelProject);
-    console.log(
-      `  ✓ ${template}/Vercel: installed tarball, patched routing, build`,
     );
   }
 } finally {
@@ -183,29 +156,6 @@ async function assertSingleConfig(
     (await Bun.file(join(project, "heyo-status.database.ts")).exists())
   ) {
     throw new Error(`Database setup is not in the single config: ${project}`);
-  }
-}
-
-async function assertPatchedRouting(project: string): Promise<void> {
-  const lock = Bun.JSONC.parse(
-    await readFile(join(project, "bun.lock"), "utf8"),
-  ) as {
-    packages: Record<string, [string, ...unknown[]]>;
-  };
-  const installed = Object.entries(lock.packages)
-    .filter(
-      ([name]) => name === "path-to-regexp" || name.endsWith("/path-to-regexp"),
-    )
-    .map(([, [specifier]]) => specifier);
-  if (
-    installed.length === 0 ||
-    installed.some((name) =>
-      /^path-to-regexp@(?:6\.[012]\.|8\.[0-3]\.)/.test(name),
-    )
-  ) {
-    throw new Error(
-      `Vulnerable path-to-regexp installed: ${installed.join(", ")}`,
-    );
   }
 }
 
@@ -250,7 +200,6 @@ async function run(
 
 async function verifyThemeReload(
   project: string,
-  template: (typeof templates)[number],
   child: ChildProcess,
   log: string,
   browser?: Browser,
@@ -261,9 +210,8 @@ async function verifyThemeReload(
   try {
     const status = page?.locator('main[data-slot="status-page"]');
     if (page && status) {
-      const host = template === "next" ? "localhost" : "127.0.0.1";
       await page.emulateMedia({ colorScheme: "light" });
-      const response = await page.goto(`http://${host}:${port}/`, {
+      const response = await page.goto(`http://127.0.0.1:${port}/`, {
         waitUntil: "networkidle",
       });
       if (!response?.ok())
@@ -343,7 +291,7 @@ async function serve(
   } finally {
     await stop(child);
     closeSync(descriptor);
-    // Wrangler/Next can release their socket shortly after the parent exits.
+    // Wrangler can release its socket shortly after the parent exits.
     for (let attempt = 0; attempt < 20; attempt++) {
       try {
         await assertPortAvailable();

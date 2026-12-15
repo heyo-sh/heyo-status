@@ -945,7 +945,7 @@ export type StatusSqliteDatabase = Required<StatusDatabaseAdapter> & {
  *
  * Bun is served by the Drizzle/`bun:sqlite` adapter. Every other runtime falls
  * back to `node:sqlite`, so a generated project keeps working under
- * `next start`, `react-router-serve` and a Node-hosted Astro server.
+ * `react-router-serve` and a Node-hosted Astro server.
  */
 export function sqlite(
   options: SQLiteStatusDatabaseOptions | string = {},

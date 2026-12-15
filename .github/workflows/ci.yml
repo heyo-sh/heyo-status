@@ -71,19 +71,17 @@ jobs:
           bun-version: 1.4.3
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - name: Build all six deployment targets
+      - name: Build both deployment targets
         run: |
-          for project in next-vercel next-cloudflare astro-vercel astro-cloudflare react-router-vercel react-router-cloudflare; do
+          for project in astro-cloudflare react-router-cloudflare; do
             bun run --cwd "examples/$project" build
           done
-      - name: Bundle Next.js for Cloudflare Workers
-        run: cd examples/next-cloudflare && bunx opennextjs-cloudflare build
       - name: Check Cloudflare Worker bundles and D1 bindings
         run: |
-          for project in next-cloudflare astro-cloudflare react-router-cloudflare; do
+          for project in astro-cloudflare react-router-cloudflare; do
             (cd "examples/$project" && bunx wrangler deploy --dry-run)
           done
-      - name: Exercise each framework with Postgres or local D1
+      - name: Exercise each framework with local D1
         run: bun run example smoke --no-build
       - name: Install Chromium for generated starter HMR smoke
         run: bunx playwright-core install --with-deps chromium
@@ -95,7 +93,7 @@ jobs:
         run: |
           port=4390
           test -x "$GITHUB_WORKSPACE/node_modules/.bin/wrangler"
-          for project in next-cloudflare astro-cloudflare react-router-cloudflare; do
+          for project in astro-cloudflare react-router-cloudflare; do
             echo "Booting $project production Worker on $port"
             # Bun can hoist the binary to the workspace root on a fresh install.
             (cd "examples/$project" && exec "$GITHUB_WORKSPACE/node_modules/.bin/wrangler" dev --local --port "$port" > "$RUNNER_TEMP/$project-worker.log" 2>&1) &

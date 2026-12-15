@@ -49,16 +49,13 @@ Configure branch protection, security reporting and CI as described in
 1. Run `bun run quality`, `bun run example smoke`, and
    `bun run scaffold:smoke` locally (the latter installs packed tarballs and
    boots generated Cloudflare Workers). Use Node.js 20.19+ for native TCP/TLS
-   checks with Next.js or React Router and 22.12+ for Astro 7. CI also verifies
-   the compiled checkers on Node 20.19, 22.12 and 24, builds all six examples
-   and boots all three production Workers including SSR pages. Check the weekly
-   **Dependency audit** run before merging. Until `@vercel/routing-utils` updates its
-   fixed `path-to-regexp@6.1.0` dependency, this repository and generated
-   Vercel projects apply parent-scoped overrides to patched versions 6.3.0 and
-   8.4.2. Keep Bun at 1.4.3+ (older versions ignore scoped overrides) and revisit
-   the override when the upstream package is fixed. Also audit installed
-   generated projects separately: the Vercel CLI has other upstream advisories
-   not covered by this routing fix.
+   checks with React Router and 22.12+ for Astro 7. CI also verifies the
+   compiled checkers on Node 20.19, 22.12 and 24, builds both examples and
+   boots both production Workers including SSR pages. Check the weekly
+   **Dependency audit** run before merging. This repository applies
+   parent-scoped dependency overrides; keep Bun at 1.4.3+, because older
+   versions ignore scoped overrides. Also audit installed generated projects
+   separately.
 2. Inspect the published file lists with `bun pm pack --dry-run` in each package
    and confirm `dist`, `templates`, `README.md` and `LICENSE` are present, and
    that no `.env`, database file or source map of a private file is included.

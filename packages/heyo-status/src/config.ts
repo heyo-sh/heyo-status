@@ -356,7 +356,6 @@ const configSchema = z
       })
       .strict()
       .prefault({}),
-    cronSecret: nonEmptyString.optional(),
   })
   .strict();
 
@@ -373,7 +372,6 @@ export function validateStatusPageConfig(
     siteUrl: parsed.siteUrl?.replace(/\/$/, ""),
     basePath: parsed.basePath,
     ...(parsed.adminToken ? { adminToken: parsed.adminToken } : {}),
-    ...(parsed.cronSecret ? { cronSecret: parsed.cronSecret } : {}),
     theme: parsed.theme,
     colors: parsed.colors,
     mode: parsed.mode,

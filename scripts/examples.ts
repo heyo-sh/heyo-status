@@ -1,25 +1,22 @@
 #!/usr/bin/env bun
 /**
- * Local harness for the six deployment examples.
+ * Local harness for the deployment examples.
  *
- * The examples are the projects people copy, but every one of them needs a
- * different database before it renders a single row: the Vercel trio wants a
- * Postgres connection string plus migrations, the Cloudflare trio wants a
- * local D1 state directory. Checking one by hand means six different setups,
- * so nobody checks them and they drift. This script makes one command boot an
- * example with its database ready, and one command walk all six and assert the
- * same contract against each.
+ * The examples are the projects people copy, but each one needs a migrated
+ * local D1 state directory before it renders a single row. Checking them by
+ * hand means repeating that setup, so nobody checks them and they drift. This
+ * script makes one command boot an example with its database ready, and one
+ * command walk every example and assert the same contract against each.
  *
  *   bun run example list
- *   bun run example up next-vercel
+ *   bun run example up astro-cloudflare
  *   bun run example smoke
- *   bun run example smoke astro-cloudflare react-router-vercel
+ *   bun run example smoke react-router-cloudflare
  *   bun run example reset
  *
- * No process survives the command. Dev servers are killed with their process
- * group, and a Postgres container this script starts is removed on exit.
- * Local D1 state and databases on an existing Postgres server are retained
- * until `example reset` so repeated runs can test migrations and persistence.
+ * No process survives the command: dev servers are killed with their process
+ * group. Local D1 state is retained until `example reset` so repeated runs can
+ * test migrations and persistence.
  */
 
 import { spawn, type ChildProcess } from "node:child_process";
@@ -31,26 +28,17 @@ import { join } from "node:path";
 // Manifest
 // ---------------------------------------------------------------------------
 
-type DatabaseKind = "postgres" | "d1";
-
 interface Example {
   readonly name: string;
   /** Framework binary in the example's own node_modules/.bin. */
   readonly bin: string;
-  readonly database: DatabaseKind;
   /** Fixed port so two examples never fight and links stay memorable. */
   readonly port: number;
-  /** Vercel projects expose the scheduler as HTTP cron routes. */
-  readonly cronRoutes: boolean;
 }
 
 const examples: readonly Example[] = [
-  { name: "next-vercel", bin: "next", database: "postgres", port: 4310, cronRoutes: true }, // prettier-ignore
-  { name: "next-cloudflare", bin: "next", database: "d1", port: 4311, cronRoutes: false }, // prettier-ignore
-  { name: "astro-vercel", bin: "astro", database: "postgres", port: 4312, cronRoutes: true }, // prettier-ignore
-  { name: "astro-cloudflare", bin: "astro", database: "d1", port: 4313, cronRoutes: false }, // prettier-ignore
-  { name: "react-router-vercel", bin: "react-router", database: "postgres", port: 4314, cronRoutes: true }, // prettier-ignore
-  { name: "react-router-cloudflare", bin: "react-router", database: "d1", port: 4315, cronRoutes: false }, // prettier-ignore
+  { name: "astro-cloudflare", bin: "astro", port: 4313 },
+  { name: "react-router-cloudflare", bin: "react-router", port: 4315 },
 ];
 
 const repositoryRoot = join(import.meta.dirname, "..");
@@ -58,16 +46,11 @@ const examplesRoot = join(repositoryRoot, "examples");
 const logDirectory = join(repositoryRoot, ".heyo-playground");
 
 /**
- * Secrets the harness injects. The examples read `HEYO_STATUS_API_TOKEN` and
- * `CRON_SECRET` from the environment, so a local run can exercise the write
- * half of the API that a deployed page keeps closed.
+ * Secret the harness injects. The examples read `HEYO_STATUS_API_TOKEN` from
+ * their Worker bindings, so a local run can exercise the write half of the API
+ * that a deployed page keeps closed.
  */
 const adminToken = "local-playground-token";
-const cronSecret = "local-playground-cron";
-
-/** Container used only when no Postgres is already listening locally. */
-const dockerContainer = "heyo-status-playground-postgres";
-const dockerPassword = "heyo-status";
 
 // ---------------------------------------------------------------------------
 // CLI
@@ -94,50 +77,40 @@ async function main(argv: string[]): Promise<number> {
     return 1;
   }
 
-  try {
-    if (command === "stop") {
-      for (const example of selected) {
-        const killed = await killPortListeners(example.port);
-        console.log(
-          killed.length === 0
-            ? `  ${example.name}: nothing on port ${example.port}`
-            : `  ${example.name}: killed ${killed.join(", ")} on port ${example.port}`,
-        );
-      }
-      if (startedDockerPostgres) await removeDockerPostgres();
-      return 0;
+  if (command === "stop") {
+    for (const example of selected) {
+      const killed = await killPortListeners(example.port);
+      console.log(
+        killed.length === 0
+          ? `  ${example.name}: nothing on port ${example.port}`
+          : `  ${example.name}: killed ${killed.join(", ")} on port ${example.port}`,
+      );
     }
-
-    if (command === "reset") {
-      for (const example of selected) await resetExample(example);
-      if (startedDockerPostgres) await removeDockerPostgres();
-      return 0;
-    }
-
-    if (!flags.has("--no-build")) await buildPackage();
-
-    if (command === "up") {
-      if (names.length !== 1) {
-        console.error('"up" takes exactly one example name.');
-        return 1;
-      }
-      return await runExample(selected[0]!, flags);
-    }
-
-    if (command === "smoke") {
-      return await smokeExamples(selected);
-    }
-
-    console.error(`Unknown command: ${command}`);
-    printUsage();
-    return 1;
-  } finally {
-    // A container this script started is this script's to clean up; a Postgres
-    // that was already running belongs to the machine and is left alone.
-    if (startedDockerPostgres && !flags.has("--keep-db")) {
-      await removeDockerPostgres();
-    }
+    return 0;
   }
+
+  if (command === "reset") {
+    for (const example of selected) await resetExample(example);
+    return 0;
+  }
+
+  if (!flags.has("--no-build")) await buildPackage();
+
+  if (command === "up") {
+    if (names.length !== 1) {
+      console.error('"up" takes exactly one example name.');
+      return 1;
+    }
+    return await runExample(selected[0]!, flags);
+  }
+
+  if (command === "smoke") {
+    return await smokeExamples(selected);
+  }
+
+  console.error(`Unknown command: ${command}`);
+  printUsage();
+  return 1;
 }
 
 function printUsage(): void {
@@ -147,12 +120,11 @@ function printUsage(): void {
       "  bun run example list                 show every example and its database",
       "  bun run example up <name>            boot one example with its database ready",
       "  bun run example smoke [name...]      boot each example and assert the API contract",
-      "  bun run example reset [name...]      drop the local databases and D1 state",
+      "  bun run example reset [name...]      drop the local D1 state",
       "  bun run example stop [name...]       kill anything left on the example ports",
       "",
       "  --no-build   skip rebuilding @heyo-sh/heyo-status first",
       "  --no-seed    (up) do not run an initial check before handing over",
-      "  --keep-db    leave a Postgres container this script started running",
       "",
     ].join("\n"),
   );
@@ -161,9 +133,8 @@ function printUsage(): void {
 function printList(): void {
   console.log("\n  Deployment examples\n");
   for (const example of examples) {
-    const database = example.database === "d1" ? "D1 (local)" : "Postgres";
     console.log(
-      `  ${example.name.padEnd(24)} ${database.padEnd(12)} http://localhost:${example.port}`,
+      `  ${example.name.padEnd(24)} ${"D1 (local)".padEnd(12)} http://localhost:${example.port}`,
     );
   }
   printUsage();
@@ -185,8 +156,8 @@ async function runExample(
   example: Example,
   flags: Set<string>,
 ): Promise<number> {
-  const environment = await prepareDatabase(example);
-  const server = await startDevServer(example, environment, "inherit");
+  await applyD1Migrations(example);
+  const server = await startDevServer(example, "inherit");
 
   try {
     if (!flags.has("--no-seed")) {
@@ -202,9 +173,7 @@ async function runExample(
         `    page      ${base}/`,
         `    api       ${base}/api/heyo-status/status`,
         `    admin     curl -X POST -H "Authorization: Bearer ${adminToken}" ${base}/api/heyo-status/admin/checks/run`,
-        example.cronRoutes
-          ? `    cron      curl -H "Authorization: Bearer ${cronSecret}" ${base}/api/cron/checks`
-          : "    cron      Worker scheduled() handler; not reachable over HTTP in dev",
+        "    cron      Worker scheduled() handler; not reachable over HTTP in dev",
         "",
         "  Ctrl-C to stop.",
         "",
@@ -223,12 +192,12 @@ async function smokeExamples(selected: Example[]): Promise<number> {
 
   for (const example of selected) {
     const startedAt = Date.now();
-    console.log(`\n▸ ${example.name} (${example.database})`);
+    console.log(`\n▸ ${example.name} (d1)`);
     let failures = 0;
     try {
-      const environment = await prepareDatabase(example);
+      await applyD1Migrations(example);
       const logPath = join(logDirectory, `${example.name}.log`);
-      const server = await startDevServer(example, environment, logPath);
+      const server = await startDevServer(example, logPath);
       try {
         failures = await runChecks(example);
       } finally {
@@ -261,59 +230,21 @@ async function smokeExamples(selected: Example[]): Promise<number> {
 }
 
 async function resetExample(example: Example): Promise<void> {
-  if (example.database === "d1") {
-    await rm(join(examplesRoot, example.name, ".wrangler", "state"), {
-      recursive: true,
-      force: true,
-    });
-    console.log(`  reset ${example.name}: local D1 state removed`);
-    return;
-  }
-
-  if (process.env.DATABASE_URL) {
-    console.log(`  reset ${example.name}: skipped, DATABASE_URL is yours`);
-    return;
-  }
-  // Reset never starts a server: there is nothing to drop on one that is down.
-  const server = await findRunningPostgresServer(example);
-  if (!server) {
-    console.log(
-      `  reset ${example.name}: no Postgres running, nothing to drop`,
-    );
-    return;
-  }
-  const client = await connectPostgres(example, `${server}/postgres`);
-  try {
-    await client.query(
-      `DROP DATABASE IF EXISTS "${postgresDatabaseName(example)}" WITH (FORCE)`,
-    );
-    console.log(`  reset ${example.name}: database dropped`);
-  } finally {
-    await client.end();
-  }
+  await rm(join(examplesRoot, example.name, ".wrangler", "state"), {
+    recursive: true,
+    force: true,
+  });
+  console.log(`  reset ${example.name}: local D1 state removed`);
 }
 
 // ---------------------------------------------------------------------------
 // Databases
 // ---------------------------------------------------------------------------
 
-/** Applies migrations and returns the environment the dev server needs. */
-async function prepareDatabase(
-  example: Example,
-): Promise<Record<string, string>> {
-  if (example.database === "d1") {
-    await applyD1Migrations(example);
-    return {};
-  }
-  const url = await preparePostgres(example);
-  return { DATABASE_URL: url };
-}
-
 /**
  * Applies the bundled migrations to the Miniflare state directory that every
- * Cloudflare dev proxy (`initOpenNextCloudflareForDev`, `cloudflareDevProxy`,
- * `@astrojs/cloudflare`) reads, so `next|astro|react-router dev` sees a real D1
- * binding without `wrangler dev`.
+ * Cloudflare dev proxy (`cloudflareDevProxy`, `@astrojs/cloudflare`) reads, so
+ * `astro|react-router dev` sees a real D1 binding without `wrangler dev`.
  */
 async function applyD1Migrations(example: Example): Promise<void> {
   const directory = join(examplesRoot, example.name);
@@ -326,215 +257,6 @@ async function applyD1Migrations(example: Example): Promise<void> {
     throw new Error(`wrangler d1 migrations apply failed:\n${result.output}`);
   }
   console.log("  database: local D1 migrated");
-}
-
-async function preparePostgres(example: Example): Promise<string> {
-  const url =
-    process.env.DATABASE_URL ?? (await createPostgresDatabase(example));
-  const directory = join(examplesRoot, example.name);
-  const result = await execute("bun", ["run", "db:migrate"], {
-    cwd: directory,
-    environment: { DATABASE_URL: url },
-  });
-  if (result.code !== 0) {
-    throw new Error(`db:migrate failed:\n${result.output}`);
-  }
-  console.log(`  database: ${redact(url)} migrated`);
-  return url;
-}
-
-function postgresDatabaseName(example: Example): string {
-  return `heyo_status_${example.name.replaceAll("-", "_")}`;
-}
-
-/** Creates a per-example database so one smoke run never reads another's rows. */
-async function createPostgresDatabase(example: Example): Promise<string> {
-  const server = await resolvePostgresServer(example);
-  const name = postgresDatabaseName(example);
-  const client = await connectPostgres(example, `${server}/postgres`);
-  try {
-    await client.query(`CREATE DATABASE "${name}"`);
-  } catch (error) {
-    // 42P04 is "database already exists", which is the normal second run.
-    if ((error as { code?: string }).code !== "42P04") throw error;
-  } finally {
-    await client.end();
-  }
-  return `${server}/${name}`;
-}
-
-/**
- * Prefers a Postgres that is already listening, because starting a container
- * for a database the machine already runs is the slowest possible way to see
- * a status page — and because a reused server is one this script must not
- * stop afterwards.
- */
-async function resolvePostgresServer(example: Example): Promise<string> {
-  if (postgresServer) return postgresServer;
-
-  const local = `postgres://${process.env.USER ?? "postgres"}@localhost:5432`;
-  if (await canConnect(example, `${local}/postgres`)) {
-    console.log(
-      "  database: reusing the Postgres already listening on localhost:5432",
-    );
-    postgresServer = local;
-    return local;
-  }
-
-  await startDockerPostgres();
-  const port = await dockerHostPort();
-  if (!port)
-    throw new Error(`No localhost port published by ${dockerContainer}.`);
-  const container = `postgres://postgres:${dockerPassword}@localhost:${port}`;
-  // The container accepts TCP before it finishes initialising the cluster.
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
-    if (await canConnect(example, `${container}/postgres`)) {
-      postgresServer = container;
-      return container;
-    }
-    await Bun.sleep(500);
-  }
-  throw new Error(
-    "No Postgres available. Start one locally, start Docker, or set DATABASE_URL.",
-  );
-}
-
-/** Set once a container is started, so only that container is removed later. */
-let startedDockerPostgres = false;
-/** Resolved once per run; every example then shares the same server. */
-let postgresServer: string | undefined;
-
-async function startDockerPostgres(): Promise<void> {
-  const running = await execute("docker", [
-    "ps",
-    "--filter",
-    `name=^/${dockerContainer}$`,
-    "--format",
-    "{{.Names}}",
-  ]);
-  if (running.code !== 0) {
-    throw new Error(
-      "No local Postgres and no Docker daemon. Set DATABASE_URL or start one of them.",
-    );
-  }
-  if (running.output.includes(dockerContainer)) {
-    console.log(`  database: reusing the ${dockerContainer} container`);
-    return;
-  }
-
-  console.log("  database: starting a temporary Postgres container…");
-  // A stopped container with this name may belong to a different session.
-  // Never delete it just to make room for our temporary database.
-  const existing = await execute("docker", [
-    "ps",
-    "--all",
-    "--filter",
-    `name=^/${dockerContainer}$`,
-    "--format",
-    "{{.Names}}",
-  ]);
-  if (existing.code !== 0 || existing.output.trim() === dockerContainer) {
-    throw new Error(
-      `Container ${dockerContainer} already exists; start or remove it yourself.`,
-    );
-  }
-  const started = await execute("docker", [
-    "run",
-    "--detach",
-    "--rm",
-    "--name",
-    dockerContainer,
-    "--env",
-    `POSTGRES_PASSWORD=${dockerPassword}`,
-    // Docker picks an unused host port atomically. Never expose this test
-    // database on an external network interface or reserve a fixed port.
-    "--publish",
-    "127.0.0.1::5432",
-    "postgres:17-alpine",
-  ]);
-  if (started.code !== 0) {
-    throw new Error(`Unable to start Docker Postgres:\n${started.output}`);
-  }
-  startedDockerPostgres = true;
-}
-
-/** Docker may publish the harness database on any available localhost port. */
-async function dockerHostPort(): Promise<number | undefined> {
-  const result = await execute("docker", ["port", dockerContainer, "5432/tcp"]);
-  if (result.code !== 0) return undefined;
-  const match = result.output.match(
-    /(?:127\.0\.0\.1|0\.0\.0\.0|\[::\]):([1-9]\d{1,4})\b/,
-  );
-  return match ? Number(match[1]) : undefined;
-}
-
-/** Finds a reachable Postgres without starting anything. */
-async function findRunningPostgresServer(
-  example: Example,
-): Promise<string | undefined> {
-  const port = await dockerHostPort();
-  const candidates = [
-    `postgres://${process.env.USER ?? "postgres"}@localhost:5432`,
-    ...(port
-      ? [`postgres://postgres:${dockerPassword}@localhost:${port}`]
-      : []),
-  ];
-  for (const candidate of candidates) {
-    if (await canConnect(example, `${candidate}/postgres`)) return candidate;
-  }
-  return undefined;
-}
-
-/** Removes the harness container; a no-op when Docker never ran one. */
-async function removeDockerPostgres(): Promise<void> {
-  if (!startedDockerPostgres) return;
-  const removed = await execute("docker", ["rm", "--force", dockerContainer]);
-  if (removed.code === 0 && removed.output.includes(dockerContainer)) {
-    console.log(`  database: removed the ${dockerContainer} container`);
-  }
-  startedDockerPostgres = false;
-}
-
-/**
- * `pg` is a dependency of the Vercel examples rather than of this repository,
- * so the driver is resolved from the example that is about to use it.
- */
-async function connectPostgres(
-  example: Example,
-  url: string,
-): Promise<{
-  query(text: string): Promise<unknown>;
-  end(): Promise<void>;
-}> {
-  const directory = join(examplesRoot, example.name);
-  const module = (await import(Bun.resolveSync("pg", directory))) as {
-    default?: { Client: new (options: { connectionString: string }) => never };
-    Client?: new (options: { connectionString: string }) => never;
-  };
-  const Client = module.Client ?? module.default?.Client;
-  if (!Client) throw new Error("Unable to load the pg driver.");
-  const client = new Client({ connectionString: url }) as unknown as {
-    connect(): Promise<void>;
-    query(text: string): Promise<unknown>;
-    end(): Promise<void>;
-  };
-  await client.connect();
-  return client;
-}
-
-async function canConnect(example: Example, url: string): Promise<boolean> {
-  try {
-    const client = await connectPostgres(example, url);
-    await client.end();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function redact(url: string): string {
-  return url.replace(/:\/\/([^:@/]+):[^@]*@/, "://$1:***@");
 }
 
 // ---------------------------------------------------------------------------
@@ -559,7 +281,6 @@ function baseUrl(example: Example): string {
  */
 async function startDevServer(
   example: Example,
-  environment: Record<string, string>,
   output: "inherit" | string,
 ): Promise<RunningServer> {
   const directory = join(examplesRoot, example.name);
@@ -573,26 +294,24 @@ async function startDevServer(
     );
   }
 
-  // Cloudflare examples read secrets from Worker bindings, not process.env.
-  // Give each local Worker a binding without overwriting a user's .dev.vars.
+  // The examples read secrets from Worker bindings, not process.env. Give
+  // each local Worker a binding without overwriting a user's .dev.vars.
   const localVars = join(directory, ".dev.vars");
   let createdVars = false;
-  if (example.database === "d1") {
-    if (existsSync(localVars)) {
-      const contents = await readFile(localVars, "utf8");
-      if (
-        !/HEYO_STATUS_API_TOKEN=["']?local-playground-token["']?(?:\s|$)/m.test(
-          contents,
-        )
-      ) {
-        throw new Error(
-          `${localVars} already exists; set HEYO_STATUS_API_TOKEN=local-playground-token to run the example harness.`,
-        );
-      }
-    } else {
-      await writeFile(localVars, `HEYO_STATUS_API_TOKEN="${adminToken}"\n`);
-      createdVars = true;
+  if (existsSync(localVars)) {
+    const contents = await readFile(localVars, "utf8");
+    if (
+      !/HEYO_STATUS_API_TOKEN=["']?local-playground-token["']?(?:\s|$)/m.test(
+        contents,
+      )
+    ) {
+      throw new Error(
+        `${localVars} already exists; set HEYO_STATUS_API_TOKEN=local-playground-token to run the example harness.`,
+      );
     }
+  } else {
+    await writeFile(localVars, `HEYO_STATUS_API_TOKEN="${adminToken}"\n`);
+    createdVars = true;
   }
 
   let logFile: number | undefined;
@@ -604,7 +323,7 @@ async function startDevServer(
   // Astro/Cloudflare's Vite dev runner crashes with a split Vite 7/8 tree on
   // Linux, so there the example's `dev:worker` script builds first and boots
   // the real local Worker. Everywhere else it runs `astro dev` like the other
-  // five, because a built bundle reads heyo-status.config.ts once and a
+  // example, because a built bundle reads heyo-status.config.ts once and a
   // playground where editing `theme` does nothing until a restart teaches the
   // wrong thing about the configuration it exists to demonstrate.
   const workerAstro =
@@ -625,9 +344,7 @@ async function startDevServer(
       stdio: logFile === undefined ? "inherit" : ["ignore", logFile, logFile],
       env: {
         ...process.env,
-        ...environment,
         HEYO_STATUS_API_TOKEN: adminToken,
-        CRON_SECRET: cronSecret,
         NODE_ENV: "development",
         BROWSER: "none",
       },
@@ -655,8 +372,8 @@ async function startDevServer(
 /**
  * Waits for the first successful response and records the address that
  * produced it: Astro binds `localhost`, which on macOS is `::1` only, while
- * Next and Vite bind every interface. Probing both keeps one harness working
- * against all three without a per-framework host flag.
+ * Vite binds every interface. Probing both keeps one harness working against
+ * both frameworks without a per-framework host flag.
  */
 async function waitForServer(
   example: Example,
@@ -780,8 +497,6 @@ interface CheckContext {
 interface Check {
   readonly name: string;
   readonly run: (example: Example, context: CheckContext) => Promise<void>;
-  /** Skips checks that cannot exist on a platform, instead of failing them. */
-  readonly when?: (example: Example) => boolean;
 }
 
 const checks: readonly Check[] = [
@@ -862,19 +577,6 @@ const checks: readonly Check[] = [
         results.some((result) => result.name === "Website"),
         "the Website monitor did not report a result",
       );
-      if (example.database === "postgres") {
-        for (const [name, unavailable] of [
-          ["Edge network", "TCP monitoring is unavailable"],
-          ["TLS certificate", "TLS monitoring is unavailable"],
-        ]) {
-          const result = results.find((entry) => entry.name === name);
-          assert(result, `${name} monitor did not run`);
-          assert(
-            !result.message.includes(unavailable),
-            `${name} monitor loaded a browser shim instead of a Node builtin`,
-          );
-        }
-      }
     },
   },
   {
@@ -986,17 +688,6 @@ const checks: readonly Check[] = [
       );
     },
   },
-  {
-    name: "cron route runs the scheduler",
-    when: (example) => example.cronRoutes,
-    run: async (example) => {
-      const response = await fetch(`${baseUrl(example)}/api/cron/checks`, {
-        headers: { authorization: `Bearer ${cronSecret}` },
-      });
-      await response.arrayBuffer();
-      assert(response.ok, `the cron route answered ${response.status}`);
-    },
-  },
 ];
 
 async function runChecks(example: Example): Promise<number> {
@@ -1004,10 +695,6 @@ async function runChecks(example: Example): Promise<number> {
   let failures = 0;
 
   for (const check of checks) {
-    if (check.when && !check.when(example)) {
-      console.log(`  – ${check.name} (not applicable)`);
-      continue;
-    }
     try {
       await check.run(example, context);
       console.log(`  ✓ ${check.name}`);

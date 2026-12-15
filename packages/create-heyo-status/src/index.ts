@@ -37,20 +37,19 @@ export type * from "./types";
 
 const USAGE = [
   "Usage: create-heyo-status [project-name]",
-  "  [--template react-router|next|astro]",
+  "  [--template react-router|astro]",
   `  [--theme ${themes.join("|")}]`,
-  "  [--deployment cloudflare|vercel|later]",
+  "  [--deployment cloudflare|later]",
   "  [--database sqlite|d1|postgres]",
   "  [--package-manager bun|pnpm|npm|yarn]",
   "  [--no-install]",
   "",
-  "Cloudflare deploys with D1 and Vercel with PostgreSQL; embedded SQLite is",
-  "for local and self-hosted runtimes, so it pairs with --deployment later.",
+  "Cloudflare deploys with D1. Embedded SQLite and PostgreSQL are for local",
+  "and self-hosted runtimes, so they pair with --deployment later.",
 ].join("\n");
 
 const TEMPLATE_OPTIONS = [
   { value: "react-router", label: "React Router" },
-  { value: "next", label: "Next.js" },
   { value: "astro", label: "Astro" },
 ];
 const THEME_OPTIONS = [
@@ -62,7 +61,6 @@ const THEME_OPTIONS = [
 ];
 const DEPLOYMENT_OPTIONS = [
   { value: "cloudflare", label: "Cloudflare" },
-  { value: "vercel", label: "Vercel" },
   { value: "later", label: "Configure later" },
 ];
 const DATABASE_OPTIONS: Record<Database, { value: string; label: string }> = {
@@ -158,7 +156,7 @@ export function parseArguments(argv: string[]): {
     if (flag === "--template") {
       options.template = readEnum(
         readValue(),
-        ["react-router", "next", "astro"] as const,
+        ["react-router", "astro"] as const,
         "template",
       );
     } else if (flag === "--theme") {
@@ -166,7 +164,7 @@ export function parseArguments(argv: string[]): {
     } else if (flag === "--deployment") {
       options.deployment = readEnum(
         readValue(),
-        ["cloudflare", "vercel", "later"] as const,
+        ["cloudflare", "later"] as const,
         "deployment",
       );
     } else if (flag === "--database") {
@@ -222,7 +220,7 @@ async function askQuestions(defaults: CreateOptions): Promise<CreateOptions> {
   const template = await selectValue(
     "Template",
     TEMPLATE_OPTIONS,
-    ["react-router", "next", "astro"] as const,
+    ["react-router", "astro"] as const,
     defaults.template,
   );
   const theme = await selectValue(
@@ -234,7 +232,7 @@ async function askQuestions(defaults: CreateOptions): Promise<CreateOptions> {
   const deployment = await selectValue(
     "Deployment",
     DEPLOYMENT_OPTIONS,
-    ["cloudflare", "vercel", "later"] as const,
+    ["cloudflare", "later"] as const,
     defaults.deployment,
   );
   // Only databases the chosen target can run are offered, so an impossible

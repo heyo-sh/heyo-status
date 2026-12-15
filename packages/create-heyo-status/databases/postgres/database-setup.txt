@@ -1,5 +1,5 @@
 import { lazyStatusDatabase } from "@heyo-sh/heyo-status/db/lazy";
-import { postgres } from "@heyo-sh/heyo-status/deployments/vercel";
+import { postgres } from "@heyo-sh/heyo-status/db/postgres";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 

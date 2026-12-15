@@ -7,7 +7,7 @@
     <a href="https://npmjs.com/package/@heyo-sh/heyo-status"><img src="https://img.shields.io/npm/dm/%40heyo-sh%2Fheyo-status?style=flat&amp;colorA=000000&amp;colorB=000000" alt="npm downloads"/></a>
     <a href="https://www.npmjs.com/package/@heyo-sh/heyo-status"><img src="https://img.shields.io/npm/v/%40heyo-sh%2Fheyo-status.svg?style=flat&amp;colorA=000000&amp;colorB=000000" alt="npm version"/></a>
     <a href="https://github.com/heyo-sh/heyo-status/stargazers"><img src="https://img.shields.io/github/stars/heyo-sh/heyo-status?style=flat&amp;colorA=000000&amp;colorB=000000" alt="GitHub stars"/></a>
-    <img src="https://img.shields.io/badge/React%20Router%20%C2%B7%20Next.js%20%C2%B7%20Astro-000000?style=flat&amp;colorA=000000&amp;colorB=000000" alt="React Router, Next.js and Astro"/>
+    <img src="https://img.shields.io/badge/React%20Router%20%C2%B7%20Astro-000000?style=flat&amp;colorA=000000&amp;colorB=000000" alt="React Router and Astro"/>
   </p>
 
   <p style="margin-top: 0.375rem;">
@@ -21,10 +21,10 @@
 
 ## Heyo Status
 
-A themeable, TypeScript-first status page for React Router, Next.js and Astro.
-Monitor services, track uptime, publish incident timelines and maintenance
-windows, and notify subscribers. Deploy to Cloudflare Workers with D1, Vercel
-with PostgreSQL, or self-host with SQLite.
+A themeable, TypeScript-first status page for React Router and Astro. Monitor
+services, track uptime, publish incident timelines and maintenance windows, and
+notify subscribers. Deploy to Cloudflare Workers with D1, or self-host with
+SQLite or PostgreSQL.
 
 ## Get started
 
@@ -49,7 +49,7 @@ bun create @heyo-sh/heyo-status
 The generated CLI and `dev` scripts require Bun 1.4.3+, even if you install
 and run scripts with pnpm, npm or Yarn. Production servers can use their
 framework's supported Node or Worker runtime (Node 20.19+ for native TCP/TLS
-checks in Next.js and React Router, or Node 22.12+ for Astro 7).
+checks in React Router, or Node 22.12+ for Astro 7).
 
 For a Bun starter without prompts:
 
@@ -89,8 +89,8 @@ export default heyoStatus({
 });
 ```
 
-Use the D1 or PostgreSQL adapters in their respective deployment environments;
-SQLite needs a writable local disk. The generated projects include the right
+Use the D1 adapter on Cloudflare Workers and the PostgreSQL adapter on a
+self-hosted server; SQLite needs a writable local disk. The generated projects include the right
 adapter and migration setup for their selected target. The page `title` remains
 its metadata and notification name; `branding.logo` controls the header image,
 and optional `branding.name` adds text beside it. Starters include a replaceable
@@ -124,9 +124,10 @@ heyo-status incident list
 heyo-status maintenance list
 ```
 
-`heyo-status dev -- next dev` also starts the local scheduler. Deployed
-schedules use the platform's cron integration; see the generated deployment
-files for the configured routes or Worker handler.
+`heyo-status dev -- react-router dev` also starts the local scheduler. On
+Cloudflare the deployed schedule runs in the Worker's `scheduled()` handler; a
+self-hosted server can use `scheduleStatusPage` from
+`@heyo-sh/heyo-status/deployments/node`.
 
 ## Themes and styling
 

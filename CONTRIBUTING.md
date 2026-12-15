@@ -9,7 +9,7 @@ for questions; report vulnerabilities privately as described in [SECURITY.md](SE
 ## Local development
 
 Use Bun 1.4.3+ as required by `package.json`. For Node deployments use Node
-20.19+ for Next.js/React Router or Node 22.12+ for Astro 7.
+20.19+ for React Router or Node 22.12+ for Astro 7.
 
 ```bash
 bun install --frozen-lockfile
@@ -20,11 +20,10 @@ bun audit
 ```
 
 `quality` includes formatting, unused-dependency checks, types, unit tests and
-package builds. The smoke tests exercise six framework/deployment examples,
-and `scaffold:smoke` builds, installs and boots generated projects from the npm
-tarballs. See [examples/README.md](examples/README.md) before running smoke
-tests against a shared PostgreSQL server: the harness creates named databases,
-and `reset` removes them. Provide an isolated `DATABASE_URL` if needed.
+package builds. The smoke tests exercise the Cloudflare deployment examples
+against local D1, and `scaffold:smoke` builds, installs and boots generated
+projects from the npm tarballs. See [examples/README.md](examples/README.md)
+for what the harness starts and resets.
 
 ## Pull requests
 

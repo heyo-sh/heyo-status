@@ -490,8 +490,6 @@ export interface StatusPageConfig {
    * are refused.
    */
   adminToken?: string;
-  /** Bearer secret for Vercel cron routes. Omit to keep the routes closed. */
-  cronSecret?: string;
   theme: StatusThemeName;
   colors: StatusColors;
   mode: StatusMode;
@@ -514,7 +512,6 @@ export interface UserStatusPageConfig {
   siteUrl?: string;
   basePath?: string;
   adminToken?: string;
-  cronSecret?: string;
   theme?: StatusThemeName;
   colors?: StatusColors;
   mode?: StatusMode;

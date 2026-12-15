@@ -12,16 +12,16 @@ bun run dev
 The generator asks for a framework, theme, deployment target, database and
 package manager. The generated CLI and `dev` scripts require Bun 1.4.3+ even
 when running them with npm, pnpm or Yarn. Deployment servers can run on Node or
-Cloudflare Workers. Next.js and React Router need Node.js 20.19+ for native
+Cloudflare Workers. React Router needs Node.js 20.19+ for native
 TCP/TLS checks; Astro 7 needs Node.js 22.12+ for local builds and Node
 deployments. Passing a project name only answers the first question; pass flags
 to skip the prompts entirely:
 
 ```
 create-heyo-status [project-name]
-  [--template react-router|next|astro]
+  [--template react-router|astro]
   [--theme slate|fern|onyx|dune|reed]
-  [--deployment cloudflare|vercel|later]
+  [--deployment cloudflare|later]
   [--database sqlite|d1|postgres]
   [--package-manager bun|pnpm|npm|yarn]
   [--no-install]
@@ -29,15 +29,14 @@ create-heyo-status [project-name]
 
 ## Deployment and database pairs
 
-Each target is paired with a supported database. Configure the database,
-`adminToken` and (for Vercel) `cronSecret` in `heyo-status.config.ts`. Keep
-production credentials out of version control.
+Each target is paired with a supported database. Configure the database and
+`adminToken` in `heyo-status.config.ts`. Keep production credentials out of
+version control.
 Apply remote migrations before publishing:
 
 | Deployment   | Database             | Local workflow                                                      |
 | ------------ | -------------------- | ------------------------------------------------------------------- |
 | `cloudflare` | D1                   | `bun run dev` migrates local D1 and starts the framework dev server |
-| `vercel`     | PostgreSQL           | `bun run dev` after configuring PostgreSQL                          |
 | `later`      | SQLite or PostgreSQL | `bun run dev` after configuring the database                        |
 
 Cloudflare's `bun run dev` starts the framework dev server with local D1 bindings.
@@ -47,10 +46,8 @@ Editing `theme` in `heyo-status.config.ts` refreshes the page without restarting
 it; restart `dev` if you change the cron expressions. Use `bun run start` to build and serve the actual Worker with Wrangler;
 that command requires a restart after changing code.
 Before deploying to Cloudflare run `wrangler d1 migrations apply <name> --remote`.
-Vercel itself sends the platform `CRON_SECRET` as a bearer token to cron routes.
-Set it in Vercel settings and configure the matching `cronSecret` in the status
-config; the routes stay closed until you do. Run `bun run db:migrate` before
-deploying. Heyo Status does not read `CRON_SECRET` or `DATABASE_URL` implicitly.
+With PostgreSQL, run `bun run db:migrate` before deploying. Heyo Status does not
+read `DATABASE_URL` implicitly.
 
 ## Themes
 

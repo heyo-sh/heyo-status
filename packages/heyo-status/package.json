@@ -7,8 +7,7 @@
     "uptime",
     "monitoring",
     "incidents",
-    "cloudflare-workers",
-    "vercel"
+    "cloudflare-workers"
   ],
   "homepage": "https://heyo.sh",
   "repository": {
@@ -122,10 +121,6 @@
       "types": "./dist/ui/subscribe-dialog.d.ts",
       "default": "./dist/ui/subscribe-dialog.js"
     },
-    "./next": {
-      "types": "./dist/adapters/next.d.ts",
-      "default": "./dist/adapters/next.js"
-    },
     "./astro": {
       "types": "./dist/adapters/astro.d.ts",
       "default": "./dist/adapters/astro.js"
@@ -137,10 +132,6 @@
     "./deployments/cloudflare": {
       "types": "./dist/deployments/cloudflare.d.ts",
       "default": "./dist/deployments/cloudflare.js"
-    },
-    "./deployments/vercel": {
-      "types": "./dist/deployments/vercel.d.ts",
-      "default": "./dist/deployments/vercel.js"
     },
     "./deployments/node": {
       "types": "./dist/deployments/node.d.ts",
@@ -164,8 +155,8 @@
   "scripts": {
     "dev": "bun run build --watch",
     "build": "rm -rf dist && bun run build:core && bun run build:worker && bun run build:ui && bun run build:types && bun run copy:assets",
-    "build:core": "bun build src/index.ts src/config.ts src/types.ts src/checks.ts src/db.ts src/db/d1.ts src/db/lazy.ts src/db/postgres.ts src/api.ts src/snapshot.ts src/badge.ts src/metrics.ts src/feeds.ts src/subscribers.ts src/notifications.ts src/cli.ts src/adapters/next.ts src/adapters/astro.ts src/adapters/react-router.ts src/deployments/cloudflare.ts src/deployments/vercel.ts src/deployments/node.ts --outdir dist --root src --target node --production --external zod --external drizzle-orm --external hono",
-    "build:worker": "bun build src/config.ts src/api.ts src/db/d1.ts src/db/lazy.ts src/adapters/next.ts src/adapters/astro.ts src/adapters/react-router.ts src/deployments/cloudflare.ts --outdir dist --root src --target browser --production --external zod --external drizzle-orm --external hono",
+    "build:core": "bun build src/index.ts src/config.ts src/types.ts src/checks.ts src/db.ts src/db/d1.ts src/db/lazy.ts src/db/postgres.ts src/api.ts src/snapshot.ts src/badge.ts src/metrics.ts src/feeds.ts src/subscribers.ts src/notifications.ts src/cli.ts src/adapters/astro.ts src/adapters/react-router.ts src/deployments/cloudflare.ts src/deployments/node.ts --outdir dist --root src --target node --production --external zod --external drizzle-orm --external hono",
+    "build:worker": "bun build src/config.ts src/api.ts src/db/d1.ts src/db/lazy.ts src/adapters/astro.ts src/adapters/react-router.ts src/deployments/cloudflare.ts --outdir dist --root src --target browser --production --external zod --external drizzle-orm --external hono",
     "build:ui": "bun build src/ui.ts src/ui/subscribe-dialog.tsx src/theme/provider.tsx --outdir dist --target browser --production --splitting --banner='\"use client\";' --external react --external react-dom --external react/jsx-runtime --external @heyo-sh/heyo-ui && bun build src/theme/script.ts --outfile dist/theme/script.js --target browser --production",
     "build:types": "tsc -p tsconfig.build.json",
     "copy:assets": "bun scripts/copy-theme-assets.ts",
