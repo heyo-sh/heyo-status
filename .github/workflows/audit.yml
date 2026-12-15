@@ -1,0 +1,31 @@
+name: Dependency audit
+
+# Advisories in third-party packages (mostly the deployment examples' tooling)
+# are published on their own schedule. They are reported here, weekly and on
+# every dependency change, instead of failing the Quality check that gates
+# merges and releases.
+
+on:
+  pull_request:
+    paths:
+      - "**/package.json"
+      - bun.lock
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - run: bun install --frozen-lockfile
+      - run: bun audit
