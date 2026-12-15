@@ -1,6 +1,6 @@
 {
   "name": "@heyo-sh/heyo-status",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Framework-agnostic, TypeScript-first status pages.",
   "keywords": [
     "status-page",
