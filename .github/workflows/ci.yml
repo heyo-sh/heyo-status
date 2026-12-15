@@ -3,7 +3,6 @@ name: CI
 on:
   pull_request:
   workflow_call:
-  # GITHUB_TOKEN-created version PRs do not trigger pull_request workflows.
   workflow_dispatch:
 
 permissions:
@@ -34,9 +33,6 @@ jobs:
 
       - name: Run quality checks
         run: bun run quality
-
-      - name: Audit repository dependencies
-        run: bun audit
 
   node-runtime:
     name: Node runtime (${{ matrix.node }})
