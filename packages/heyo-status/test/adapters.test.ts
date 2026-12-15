@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
 import { statusHandler as astroStatusHandler } from "../src/adapters/astro";
-import { statusHandler as nextStatusHandler } from "../src/adapters/next";
 import { statusHandler as reactRouterStatusHandler } from "../src/adapters/react-router";
 import {
   cloudflareCronExpressions,
@@ -10,7 +9,6 @@ import {
   runLocalDevCron,
 } from "../src/deployments/cloudflare";
 import { scheduleStatusPage } from "../src/deployments/node";
-import { runVercelCron, vercelCronHandler } from "../src/deployments/vercel";
 import type { StatusPage } from "../src/types";
 
 const requests: string[] = [];
@@ -43,20 +41,13 @@ const page = {
 describe("framework and deployment adapters", () => {
   test("passes every framework request through the status handler", async () => {
     const request = new Request("https://status.example/api/status");
-    await expect(nextStatusHandler(page).GET(request)).resolves.toBeInstanceOf(
-      Response,
-    );
     await expect(
       astroStatusHandler(page).POST({ request }),
     ).resolves.toBeInstanceOf(Response);
     await expect(
       reactRouterStatusHandler(page).action({ request }),
     ).resolves.toBeInstanceOf(Response);
-    expect(requests).toEqual([
-      "GET /api/status",
-      "GET /api/status",
-      "GET /api/status",
-    ]);
+    expect(requests).toEqual(["GET /api/status", "GET /api/status"]);
   });
 
   test("runs only the Cloudflare task associated with the cron expression", async () => {
@@ -137,56 +128,8 @@ describe("framework and deployment adapters", () => {
     expect(calls).toEqual(["checks", "summarize", "cleanup"]);
   });
 
-  test("provides protected Vercel and node-cron deployment helpers", async () => {
+  test("schedules the cron tasks with node-cron", async () => {
     calls.length = 0;
-    const unauthorized = await vercelCronHandler(page, "checks", {
-      secret: "cron-secret",
-    })(new Request("https://status.example/api/cron"));
-    expect(unauthorized.status).toBe(401);
-
-    const authorized = await vercelCronHandler(page, "checks", {
-      secret: "cron-secret",
-    })(
-      new Request("https://status.example/api/cron", {
-        headers: { authorization: "Bearer cron-secret" },
-      }),
-    );
-    expect(authorized.status).toBe(200);
-    await expect(runVercelCron(page, "cleanup")).resolves.toBeInstanceOf(
-      Response,
-    );
-
-    const configuredPage = { ...page, cronSecret: "configured-secret" };
-    const configured = await vercelCronHandler(
-      configuredPage,
-      "checks",
-    )(
-      new Request("https://status.example/api/cron", {
-        headers: { authorization: "Bearer configured-secret" },
-      }),
-    );
-    expect(configured.status).toBe(200);
-
-    // An unconfigured secret closes the route even when one is exported.
-    const previousSecret = process.env.CRON_SECRET;
-    process.env.CRON_SECRET = "from-environment";
-    calls.length = 0;
-    try {
-      const unconfigured = await vercelCronHandler(
-        page,
-        "cleanup",
-      )(
-        new Request("https://status.example/api/cron", {
-          headers: { authorization: "Bearer from-environment" },
-        }),
-      );
-      expect(unconfigured.status).toBe(503);
-      expect(calls).toEqual([]);
-    } finally {
-      if (previousSecret === undefined) delete process.env.CRON_SECRET;
-      else process.env.CRON_SECRET = previousSecret;
-    }
-
     const expressions: string[] = [];
     const scheduler = scheduleStatusPage(page, {
       schedule: (expression, task) => {

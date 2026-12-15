@@ -39,11 +39,11 @@ notifications, not in the header. Set `branding.logo` and, optionally,
 
 ## Databases
 
-| Adapter                                    | Use for                          |
-| ------------------------------------------ | -------------------------------- |
-| `sqlite()` from `@heyo-sh/heyo-status/db`  | local and self-hosted Bun / Node |
-| `d1()` from `.../deployments/cloudflare`   | Cloudflare Workers               |
-| `postgres()` from `.../deployments/vercel` | Vercel, Neon, Supabase           |
+| Adapter                                   | Use for                          |
+| ----------------------------------------- | -------------------------------- |
+| `sqlite()` from `@heyo-sh/heyo-status/db` | local and self-hosted Bun / Node |
+| `d1()` from `.../deployments/cloudflare`  | Cloudflare Workers               |
+| `postgres()` from `.../db/postgres`       | self-hosted Node, Neon, Supabase |
 
 The generator configures the adapter for your deployment. TCP and TLS
 monitoring on Node needs Node.js 20.19+ (or Bun 1.4.3+ for local CLI checks);

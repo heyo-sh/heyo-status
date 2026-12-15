@@ -46,16 +46,14 @@ describe("heyoStatus", () => {
     });
   });
 
-  test("accepts configured secrets and a custom snapshot cache TTL", () => {
+  test("accepts an admin token and a custom snapshot cache TTL", () => {
     const statusPage = heyoStatus({
       database: testDatabaseAdapter,
       adminToken: "admin-secret",
-      cronSecret: "cron-secret",
       cache: { snapshotTtlMs: 0 },
     });
 
     expect(statusPage.adminToken).toBe("admin-secret");
-    expect(statusPage.cronSecret).toBe("cron-secret");
     expect(statusPage.cache).toEqual({ snapshotTtlMs: 0 });
   });
 
@@ -64,6 +62,15 @@ describe("heyoStatus", () => {
       validateStatusPageConfig({
         database: testDatabaseAdapter,
         telemetry: true,
+      } as unknown as Parameters<typeof validateStatusPageConfig>[0]),
+    ).toThrow();
+  });
+
+  test("rejects the removed Vercel cron secret", () => {
+    expect(() =>
+      validateStatusPageConfig({
+        database: testDatabaseAdapter,
+        cronSecret: "cron-secret",
       } as unknown as Parameters<typeof validateStatusPageConfig>[0]),
     ).toThrow();
   });

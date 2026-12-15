@@ -52,7 +52,7 @@ function applyTheme(theme: StatusMode): ResolvedStatusMode {
 
 /**
  * Owns the persisted colour-mode preference. It is deliberately independent of
- * framework routing so it can be mounted in React Router, Next, and Astro.
+ * framework routing so it can be mounted in React Router and Astro.
  */
 export function StatusThemeProvider({
   children,

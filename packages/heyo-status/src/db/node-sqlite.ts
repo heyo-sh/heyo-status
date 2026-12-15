@@ -25,8 +25,8 @@ interface NodeSqliteModule {
 /**
  * Resolves `node:sqlite` without a static import.
  *
- * `process.getBuiltinModule` is tried first because Next's Turbopack and Vite
- * rewrite `createRequire`, which makes a bundled server build unable to reach
+ * `process.getBuiltinModule` is tried first because Vite rewrites
+ * `createRequire`, which makes a bundled server build unable to reach
  * a Node builtin through it.
  */
 function loadNodeSqlite(): NodeSqliteModule | undefined {
@@ -110,7 +110,7 @@ export interface NodeSqliteStatusDatabaseOptions {
 }
 
 /**
- * Embedded SQLite for runtimes without `bun:sqlite`, such as `next start`,
+ * Embedded SQLite for runtimes without `bun:sqlite`, such as
  * `react-router-serve` and a Node-hosted Astro adapter.
  */
 export class NodeSqliteStatusDatabase extends D1StatusDatabase {

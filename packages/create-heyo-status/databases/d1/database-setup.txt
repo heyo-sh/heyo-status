@@ -7,8 +7,8 @@ import {
 /**
  * The Cloudflare overlay publishes the request's D1 binding here before the
  * framework handles it. Resolution is deferred to the first query, so importing
- * this configuration outside a Worker — a framework dev server, `next build`,
- * or the `heyo-status` CLI — never crashes the process.
+ * this configuration outside a Worker — a framework dev server, a production
+ * build or the `heyo-status` CLI — never crashes the process.
  *
  * There is no local fallback on purpose: a standalone dev command cannot
  * manufacture a Cloudflare binding, and silently writing somewhere else would

@@ -8,7 +8,7 @@ import { projectNameError } from "../src/project-name";
 import { scaffoldProject } from "../src/scaffold";
 
 const temporaryDirectories: string[] = [];
-const templates = ["react-router", "next", "astro"] as const;
+const templates = ["react-router", "astro"] as const;
 
 afterEach(async () => {
   await Promise.all(
@@ -23,11 +23,11 @@ describe("create-heyo-status", () => {
     expect(
       parseArguments([
         "my-status-page",
-        "--template=next",
+        "--template=astro",
         "--theme",
         "onyx",
         "--deployment",
-        "vercel",
+        "later",
         "--database",
         "postgres",
         "--package-manager",
@@ -39,9 +39,9 @@ describe("create-heyo-status", () => {
       showHelp: false,
       options: {
         projectName: "my-status-page",
-        template: "next",
+        template: "astro",
         theme: "onyx",
-        deployment: "vercel",
+        deployment: "later",
         database: "postgres",
         packageManager: "bun",
         install: false,
@@ -60,9 +60,9 @@ describe("create-heyo-status", () => {
       options: { projectName: "my-status-page" },
     });
     expect(parseArguments([])).toMatchObject({ interactive: true });
-    expect(parseArguments(["my-status-page", "--template=next"])).toMatchObject(
-      { interactive: false },
-    );
+    expect(
+      parseArguments(["my-status-page", "--template=astro"]),
+    ).toMatchObject({ interactive: false });
   });
 
   test("validates a project name before creating files", () => {
@@ -122,11 +122,9 @@ describe("create-heyo-status", () => {
       const page = await readFile(
         join(
           projectPath,
-          template === "next"
-            ? "app/layout.tsx"
-            : template === "astro"
-              ? "src/pages/index.astro"
-              : "src/routes/_index.tsx",
+          template === "astro"
+            ? "src/pages/index.astro"
+            : "src/routes/_index.tsx",
         ),
         "utf8",
       );
@@ -142,7 +140,6 @@ describe("create-heyo-status", () => {
     temporaryDirectories.push(cwd);
     const views: Record<(typeof templates)[number], [string, string]> = {
       "react-router": ["src/routes/_index.tsx", "src/root.tsx"],
-      next: ["app/page.tsx", "app/layout.tsx"],
       astro: ["src/pages/index.astro", "src/pages/index.astro"],
     };
 
@@ -177,7 +174,6 @@ describe("create-heyo-status", () => {
     temporaryDirectories.push(cwd);
     const documents: Record<(typeof templates)[number], string> = {
       "react-router": "src/root.tsx",
-      next: "app/layout.tsx",
       astro: "src/pages/index.astro",
     };
 
@@ -203,11 +199,9 @@ describe("create-heyo-status", () => {
       const view = await readFile(
         join(
           projectPath,
-          template === "next"
-            ? "app/page.tsx"
-            : template === "astro"
-              ? "src/pages/index.astro"
-              : "src/routes/_index.tsx",
+          template === "astro"
+            ? "src/pages/index.astro"
+            : "src/routes/_index.tsx",
         ),
         "utf8",
       );
@@ -286,8 +280,9 @@ describe("create-heyo-status", () => {
   });
 
   /**
-   * Workers cannot open an embedded SQLite file and Vercel has no D1 binding,
-   * so these projects used to be generated and then throw on first request.
+   * Workers cannot open an embedded SQLite file and a D1 binding only exists
+   * inside a Worker, so these projects used to be generated and then throw on
+   * first request.
    */
   test("refuses databases the chosen deployment cannot run", async () => {
     const cwd = await mkdtemp(join(tmpdir(), "create-heyo-status-"));
@@ -296,7 +291,7 @@ describe("create-heyo-status", () => {
     await expect(
       scaffoldProject({
         projectName: "status-broken",
-        template: "next",
+        template: "react-router",
         theme: "slate",
         deployment: "cloudflare",
         database: "sqlite",
@@ -308,19 +303,7 @@ describe("create-heyo-status", () => {
     await expect(
       scaffoldProject({
         projectName: "status-broken",
-        template: "next",
-        theme: "slate",
-        deployment: "vercel",
-        database: "d1",
-        packageManager: "bun",
-        install: false,
-        cwd,
-      }),
-    ).rejects.toThrow("The d1 database cannot run on vercel. Use postgres.");
-    await expect(
-      scaffoldProject({
-        projectName: "status-broken",
-        template: "next",
+        template: "react-router",
         theme: "slate",
         deployment: "later",
         database: "d1",
@@ -337,10 +320,6 @@ describe("create-heyo-status", () => {
     expect(
       parseArguments(["s", "--deployment=cloudflare"]).options,
     ).toMatchObject({ deployment: "cloudflare", database: "d1" });
-    expect(parseArguments(["s", "--deployment=vercel"]).options).toMatchObject({
-      deployment: "vercel",
-      database: "postgres",
-    });
     expect(parseArguments(["s"]).options).toMatchObject({
       deployment: "later",
       database: "sqlite",
@@ -408,24 +387,18 @@ describe("create-heyo-status", () => {
       expect(packageJson.overrides["sharp"]).toBe("0.35.5");
       expect(packageJson.overrides["source-map-js"]).toBe("1.2.2");
       expect(packageJson.scripts.dev).toBe(
-        `bun run db:migrate && heyo-status dev --transport http ${template === "astro" ? "--port 4321 -- astro dev --host 127.0.0.1 --port 4321" : template === "react-router" ? "--port 5173 -- bunx --bun react-router dev --host 127.0.0.1 --port 5173 --strictPort" : "-- bunx --bun next dev --port 3000 --hostname 127.0.0.1"}`,
+        `bun run db:migrate && heyo-status dev --transport http ${template === "astro" ? "--port 4321 -- astro dev --host 127.0.0.1 --port 4321" : "--port 5173 -- bunx --bun react-router dev --host 127.0.0.1 --port 5173 --strictPort"}`,
       );
       const localCronRoute =
         template === "react-router"
           ? "src/routes/api.heyo-status.dev-cron.ts"
-          : template === "next"
-            ? "app/api/heyo-status/dev-cron/cron/route.ts"
-            : "src/pages/api/heyo-status/dev-cron/cron.ts";
+          : "src/pages/api/heyo-status/dev-cron/cron.ts";
       const cronSource = await readFile(
         join(projectPath, localCronRoute),
         "utf8",
       );
       expect(cronSource).toContain("runLocalDevCron");
-      expect(cronSource).toContain(
-        template === "next"
-          ? 'NODE_ENV !== "development"'
-          : "import.meta.env.DEV",
-      );
+      expect(cronSource).toContain("import.meta.env.DEV");
       if (template === "react-router") {
         expect(
           await readFile(join(projectPath, "src/routes.ts"), "utf8"),
@@ -470,18 +443,6 @@ describe("create-heyo-status", () => {
         expect(astroConfig).toContain("ssr: { noExternal:");
         expect(astroConfig).toContain("@heyo-sh/heyo-status/theme/script");
       }
-      if (template === "next") {
-        const nextConfig = await readFile(
-          join(projectPath, "next.config.mjs"),
-          "utf8",
-        );
-        expect(nextConfig).toContain("initOpenNextCloudflareForDev()");
-        const binding = await readFile(
-          join(projectPath, "cloudflare-status-page.ts"),
-          "utf8",
-        );
-        expect(binding).toContain("getCloudflareContext({ async: true })");
-      }
       expect(packageJson.scripts.check).toBeUndefined();
       expect(packageJson.scripts["db:seed"]).toBeUndefined();
       const config = await readFile(
@@ -509,16 +470,6 @@ describe("create-heyo-status", () => {
         );
         expect(worker).toContain("@astrojs/cloudflare/entrypoints/server");
       }
-      if (template === "next") {
-        // Next typechecks before OpenNext creates the Worker entry it imports.
-        const tsconfig = JSON.parse(
-          await readFile(join(projectPath, "tsconfig.json"), "utf8"),
-        ) as { exclude: string[] };
-        expect(tsconfig.exclude).toContain("worker");
-        // Keep Next pinned to the version exercised by scaffold:smoke, which
-        // boots the production Worker as well as the framework dev proxy.
-        expect(packageJson.dependencies.next).toBe("16.4.3");
-      }
     }
   });
 
@@ -532,7 +483,7 @@ describe("create-heyo-status", () => {
     temporaryDirectories.push(cwd);
     const cloudflare = await scaffoldProject({
       projectName: "lazy-cf",
-      template: "next",
+      template: "react-router",
       theme: "slate",
       deployment: "cloudflare",
       database: "d1",
@@ -540,18 +491,18 @@ describe("create-heyo-status", () => {
       install: false,
       cwd,
     });
-    const vercel = await scaffoldProject({
-      projectName: "lazy-vercel",
-      template: "next",
+    const postgres = await scaffoldProject({
+      projectName: "lazy-postgres",
+      template: "react-router",
       theme: "slate",
-      deployment: "vercel",
+      deployment: "later",
       database: "postgres",
       packageManager: "bun",
       install: false,
       cwd,
     });
 
-    for (const { projectPath } of [cloudflare, vercel]) {
+    for (const { projectPath } of [cloudflare, postgres]) {
       const source = await readFile(
         join(projectPath, "heyo-status.config.ts"),
         "utf8",
@@ -565,78 +516,31 @@ describe("create-heyo-status", () => {
     }
   });
 
-  test("patches only Vercel's vulnerable routing dependencies", async () => {
-    const cwd = await mkdtemp(join(tmpdir(), "create-heyo-status-"));
-    temporaryDirectories.push(cwd);
-
-    for (const template of templates) {
-      const { projectPath } = await scaffoldProject({
-        projectName: `secure-${template}`,
-        template,
-        theme: "slate",
-        deployment: "vercel",
-        database: "postgres",
-        packageManager: "bun",
-        install: false,
-        cwd,
-      });
-      const packageJson = JSON.parse(
-        await readFile(join(projectPath, "package.json"), "utf8"),
-      ) as {
-        devDependencies: Record<string, string>;
-        overrides: Record<string, { "path-to-regexp": string }>;
-        pnpm: { overrides: Record<string, string> };
-        resolutions: Record<string, string>;
-      };
-      expect(packageJson.devDependencies.vercel).toBe("63.1.2");
-      for (const name of ["@vercel/node", "@vercel/remix-builder"]) {
-        expect(packageJson.overrides[name]?.["path-to-regexp"]).toBe("6.3.0");
-        expect(packageJson.pnpm.overrides[`${name}>path-to-regexp`]).toBe(
-          "6.3.0",
-        );
-        expect(packageJson.resolutions[`${name}/path-to-regexp`]).toBe("6.3.0");
-      }
-      expect(
-        packageJson.overrides["@vercel/backends"]?.["path-to-regexp"],
-      ).toBe("8.4.2");
-      if (template === "astro") {
-        expect(
-          packageJson.overrides["@vercel/routing-utils"]?.["path-to-regexp"],
-        ).toBe("6.3.0");
-      } else {
-        expect(packageJson.overrides["@vercel/routing-utils"]).toBeUndefined();
-      }
-    }
-  });
-
-  test("applies Vercel cron overlays", async () => {
+  test("configures PostgreSQL without reading the environment", async () => {
     const cwd = await mkdtemp(join(tmpdir(), "create-heyo-status-"));
     temporaryDirectories.push(cwd);
     const { projectPath } = await scaffoldProject({
-      projectName: "status-vercel",
-      template: "next",
+      projectName: "status-postgres",
+      template: "astro",
       theme: "slate",
-      deployment: "vercel",
+      deployment: "later",
       database: "postgres",
       packageManager: "bun",
       install: false,
       cwd,
     });
 
-    const vercel = await readFile(join(projectPath, "vercel.json"), "utf8");
-    const cronRoute = await readFile(
-      join(projectPath, "app/api/cron/[task]/route.ts"),
-      "utf8",
-    );
-    expect(vercel).toContain("/api/cron/checks");
-    expect(cronRoute).toContain("vercelCronHandler(statusPage");
-    expect(cronRoute).not.toContain("process.env");
-    const adapter = await Bun.file(
+    const config = await Bun.file(
       join(projectPath, "heyo-status.config.ts"),
     ).text();
-    expect(adapter).toContain(
-      "postgres://postgres:postgres@localhost:5432/status-vercel",
+    expect(config).toContain('from "@heyo-sh/heyo-status/db/postgres"');
+    expect(config).toContain(
+      "postgres://postgres:postgres@localhost:5432/status-postgres",
     );
-    expect(adapter).not.toContain("process.env");
+    expect(config).not.toContain("process.env");
+    const packageJson = JSON.parse(
+      await readFile(join(projectPath, "package.json"), "utf8"),
+    ) as { dependencies: Record<string, string> };
+    expect(packageJson.dependencies.pg).toBeDefined();
   });
 });

@@ -83,8 +83,6 @@ export const statusPage = heyoStatus({
   // token they stay closed, so a public status page can never be edited.
   // Uncomment and supply a secret to enable management routes.
   // adminToken: "replace-with-a-secret",
-  // For Vercel cron, use the same secret as the CRON_SECRET in Vercel settings.
-  // cronSecret: "replace-with-a-secret",
 });
 
 export default statusPage;

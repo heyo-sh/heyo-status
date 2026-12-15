@@ -159,7 +159,7 @@ export async function checkHttpMonitor(
 
 /**
  * Resolve native Node modules without import(): Vite warns about dynamic
- * specifiers, while Next can rewrite them to browser shims even for SSR.
+ * specifiers and can rewrite them to browser shims even for SSR.
  * Bun 1.4.3+ and supported Node releases expose process.getBuiltinModule;
  * Workers do not load TCP/TLS modules and receive the explicit fallback.
  */

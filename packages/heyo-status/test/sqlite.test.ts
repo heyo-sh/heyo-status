@@ -142,7 +142,7 @@ describe("SQLiteStatusDatabase", () => {
 
 describe("embedded SQLite runtime selection", () => {
   // A static bun:sqlite import is hoisted by every bundler, which used to make
-  // `next start`, `react-router-serve` and a Node Astro server fail to boot.
+  // `react-router-serve` and a Node Astro server fail to boot.
   test("keeps the package importable without a Bun-only builtin", async () => {
     const source = await Bun.file(
       new URL("../src/db/sqlite.ts", import.meta.url),

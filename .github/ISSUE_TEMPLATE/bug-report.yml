@@ -20,7 +20,6 @@ body:
       label: Framework
       options:
         - React Router
-        - Next.js
         - Astro
         - Package API only
         - Other
@@ -32,8 +31,8 @@ body:
       label: Deployment and database
       options:
         - Cloudflare Workers + D1
-        - Vercel + PostgreSQL
         - Self-hosted + SQLite
+        - Self-hosted + PostgreSQL
         - Other
     validations:
       required: true

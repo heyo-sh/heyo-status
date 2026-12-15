@@ -1,5 +1,5 @@
-export type Template = "react-router" | "next" | "astro";
-export type Deployment = "cloudflare" | "vercel" | "later";
+export type Template = "react-router" | "astro";
+export type Deployment = "cloudflare" | "later";
 export type Database = "sqlite" | "d1" | "postgres";
 /**
  * Themes bundled with `@heyo-sh/heyo-status`, in the order they are offered.
@@ -27,14 +27,12 @@ export interface CreateOptions {
  * Databases each deployment target can actually run.
  *
  * Cloudflare Workers have no filesystem and no `bun:sqlite`/`node:sqlite`, and
- * the overlay binds `env.DB` to D1. Vercel functions have an ephemeral,
- * read-only filesystem and no D1 binding at all. Offering the other
- * combinations produced projects that threw on their first request, so the
- * matrix is enforced instead of documented.
+ * the overlay binds `env.DB` to D1. Offering the other combinations produced
+ * projects that threw on their first request, so the matrix is enforced
+ * instead of documented.
  */
 export const deploymentDatabases: Record<Deployment, readonly Database[]> = {
   cloudflare: ["d1"],
-  vercel: ["postgres"],
   // Without a Worker deployment overlay there is no request-scoped D1 binding.
   later: ["sqlite", "postgres"],
 };

@@ -4,10 +4,10 @@ import { join } from "node:path";
 
 /**
  * The examples are the reference deployments people copy, and nothing else in
- * the pipeline reads them: they are excluded from knip and only two of them
- * have a tsconfig. They have already drifted once, when the Cloudflare
- * projects kept rendering without the colour-mode wiring every other surface
- * had gained. These checks keep the six projects equivalent.
+ * the pipeline reads them: they are excluded from knip and have no tsconfig.
+ * They have already drifted once, when the Cloudflare projects kept rendering
+ * without the colour-mode wiring every other surface had gained. These checks
+ * keep the projects equivalent.
  */
 const examples = [
   {
@@ -16,19 +16,7 @@ const examples = [
     document: "src/root.tsx",
   },
   {
-    name: "react-router-vercel",
-    page: "src/routes/_index.tsx",
-    document: "src/root.tsx",
-  },
-  { name: "next-cloudflare", page: "app/page.tsx", document: "app/layout.tsx" },
-  { name: "next-vercel", page: "app/page.tsx", document: "app/layout.tsx" },
-  {
     name: "astro-cloudflare",
-    page: "src/pages/index.astro",
-    document: "src/pages/index.astro",
-  },
-  {
-    name: "astro-vercel",
     page: "src/pages/index.astro",
     document: "src/pages/index.astro",
   },
@@ -73,7 +61,6 @@ describe("deployment examples", () => {
   test("React Router packages stay in lockstep across examples and scaffolds", async () => {
     const manifests = [
       "react-router-cloudflare/package.json",
-      "react-router-vercel/package.json",
       "../packages/create-heyo-status/templates/react-router/package.json",
       "../packages/create-heyo-status/deployments/cloudflare/react-router/package.json",
     ];
@@ -91,22 +78,6 @@ describe("deployment examples", () => {
       }
     }
 
-    expect(versions.size).toBe(1);
-  });
-
-  test("Next starters pin the same version tested by both deployment examples", async () => {
-    const versions = new Set<string>();
-    for (const manifest of [
-      "next-cloudflare/package.json",
-      "next-vercel/package.json",
-      "../packages/create-heyo-status/templates/next/package.json",
-    ]) {
-      const { dependencies } = JSON.parse(
-        await readFile(join(root, manifest), "utf8"),
-      ) as { dependencies: { next: string } };
-      expect(dependencies.next).toMatch(/^\d+\.\d+\.\d+$/);
-      versions.add(dependencies.next);
-    }
     expect(versions.size).toBe(1);
   });
 
@@ -145,7 +116,7 @@ describe("deployment examples", () => {
     },
   );
 
-  test.each(["next-cloudflare", "astro-cloudflare", "react-router-cloudflare"])(
+  test.each(["astro-cloudflare", "react-router-cloudflare"])(
     "%s reads the management token from the Worker binding",
     async (name) => {
       const source = await readFile(join(root, name, configPath), "utf8");
@@ -191,7 +162,6 @@ describe("deployment examples", () => {
 
   test("provides .dev.vars to every D1 example in the smoke harness", async () => {
     const source = await readFile(join(root, "../scripts/examples.ts"), "utf8");
-    expect(source).toContain('if (example.database === "d1")');
     expect(source).toContain(
       'writeFile(localVars, `HEYO_STATUS_API_TOKEN="${adminToken}"\\n`)',
     );

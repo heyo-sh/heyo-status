@@ -8,4 +8,4 @@ Include the affected version, deployment target, steps to reproduce and impact.
 We investigate reports privately and coordinate a fix and disclosure with the
 reporter. Keep `@heyo-sh/heyo-status` and the generated project's framework and
 deployment dependencies updated; see the [release checklist](RELEASING.md)
-for the security audit and Vercel dependency overrides.
+for the security audit and dependency overrides.
