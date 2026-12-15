@@ -37,8 +37,12 @@ Configure branch protection, security reporting and CI as described in
 7. Once the packages exist on npm, configure each package's **Trusted
    Publisher** for the `heyo-sh/heyo-status` repository, the `release.yml`
    workflow and the `npm` environment, then remove `NPM_TOKEN`. The workflow
-   already requests `id-token: write`, so publishing continues over OIDC and
-   the now-empty `NODE_AUTH_TOKEN` is ignored.
+   requests `id-token: write` and publishes over OIDC only.
+   Create a configuration only when a release can follow within two days: npm
+   expires a trusted publisher that has not completed a publish by then, while
+   a validated one never expires. Under **Allowed actions**, also allow
+   `npm publish`; with `npm stage publish` alone every release waits for an
+   approval on npmjs.com.
 
 ## Before a release
 
