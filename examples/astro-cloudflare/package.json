@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.6",
-    "@astrojs/react": "7.1.4",
+    "@astrojs/react": "7.1.10",
     "@heyo-sh/heyo-status": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
     "astro": "7.4.7",
