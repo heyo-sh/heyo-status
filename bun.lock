@@ -79,7 +79,7 @@
       "dependencies": {
         "@heyo-sh/heyo-ui": "^0.5.1",
         "drizzle-orm": "^0.45.4",
-        "hono": "^4.13.16",
+        "hono": "^5.0.5",
         "tailwindcss": "^4.3.4",
         "zod": "4.6.7",
       },
@@ -1021,7 +1021,7 @@
 
     "heyo-status-contract-example": ["heyo-status-contract-example@workspace:examples/contract"],
 
-    "hono": ["hono@4.13.16", "", {}, "sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A=="],
+    "hono": ["hono@5.0.5", "", {}, "sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw=="],
 
     "html-escaper": ["html-escaper@3.0.3", "", {}, "sha512-RuMffC89BOWQoY0WKGpIhn5gX3iI54O6nRA0yC124NYVtzjmFWBIiFd8M0x+ZdX0P9R4lADg1mgP8C7PxGOWuQ=="],
 
